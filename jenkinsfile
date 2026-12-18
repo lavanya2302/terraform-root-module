@@ -1,0 +1,61 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout Terraform Modules') {
+            steps {
+                dir('terraform-modules') {
+                    git branch: 'main',
+                        url: 'https://github.com/lavanya2302/terraform-modules.git'
+                }
+            }
+        }
+
+        stage('Checkout Root Module') {
+            steps {
+                dir('terraform-root-module') {
+                    git branch: 'main',
+                        url: 'https://github.com/lavanya2302/terraform-root-module.git'
+                }
+            }
+        }
+
+        stage('Terraform Init') {
+            steps {
+                dir('terraform-root-module') {
+                    sh 'terraform init'
+                }
+            }
+        }
+
+        stage('Terraform Validate') {
+            steps {
+                dir('terraform-root-module') {
+                    sh 'terraform validate'
+                }
+            }
+        }
+
+        stage('Terraform Plan') {
+            steps {
+                dir('terraform-root-module') {
+                    sh 'terraform plan -out=tfplan'
+                }
+            }
+        }
+
+        stage('Manual Approval') {
+            steps {
+                input message: 'Approve AWS infrastructure deployment?'
+            }
+        }
+
+        stage('Terraform Apply') {
+            steps {
+                dir('terraform-root-module') {
+                    sh 'terraform apply -auto-approve tfplan'
+                }
+            }
+        }
+    }
+}
